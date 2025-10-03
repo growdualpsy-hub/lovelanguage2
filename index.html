@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>愛之語測驗（2選1）</title>
+<style>
+  body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; margin:0; background:#f7f7f8; color:#111; }
+  .container { max-width: 960px; margin:0 auto; padding:24px; }
+  h1 { text-align:center; margin-bottom:8px; }
+  p.lead { text-align:center; color:#666; }
+  .card { background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:16px; margin-top:20px; }
+  .q { margin-bottom:16px; }
+  .title { font-weight:bold; margin-bottom:6px; }
+  .opts { display:grid; gap:8px; }
+  .opt { display:flex; gap:8px; border:1px solid #ddd; border-radius:12px; padding:10px; cursor:pointer; }
+  .opt:hover { background:#fafafa; }
+  .actions { margin-top:12px; text-align:center; }
+  button { margin:4px; padding:10px 14px; border-radius:999px; border:none; cursor:pointer; }
+  .primary { background:#111; color:#fff; }
+  .ghost { background:#fff; border:1px solid #ccc; }
+  .results { display:none; margin-top:20px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+  .row { display:flex; justify-content:space-between; }
+  .barwrap { height:10px; background:#eee; border-radius:999px; overflow:hidden; margin-top:6px; }
+  .bar { height:100%; background:#111; width:0%; }
+  footer { text-align:center; font-size:12px; color:#666; margin-top:20px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>愛之語測驗</h1>
+  <p class="lead">請在每一題中選出「更像你」的描述。</p>
+
+  <div class="card" id="formSection">
+    <div id="questions"></div>
+    <div class="actions">
+      <button id="scoreBtn" class="primary">計分</button>
+      <button id="resetBtn" class="ghost">重新填寫</button>
+    </div>
+    <div id="status" style="text-align:center; color:#b91c1c; margin-top:6px;"></div>
+  </div>
+
+  <div class="card results" id="resultsSection">
+    <h2>結果</h2>
+    <div id="topLine" style="margin-bottom:12px;"></div>
+    <div class="grid" id="groupGrid"></div>
+  </div>
+
+  <footer>© GrowDual 測驗小工具</footer>
+</div>
+
+<script>
+(function(){
+  const Q = [
+    {i:'我喜歡收到寫滿讚美與肯定的小紙條', ia:'A', ii:'我喜歡被擁抱的感覺', iia:'E'},
+    {i:'我喜歡和在我心目中佔有特殊地位的人獨處', ia:'B', ii:'每當有人給我實際的幫助，我就會覺得他是愛我的', iia:'D'},
+    {i:'我喜歡收到禮物', ia:'C', ii:'我有空就喜歡去探訪朋友和所愛的人', iia:'B'},
+    {i:'有人幫我做事，我就會覺得被愛', ia:'D', ii:'有人碰觸我的身體，我就會覺得被愛（如：鼓勵式的拍肩膀）', iia:'E'},
+    {i:'當我所愛、所景仰的人攬著我的肩膀，我就會有被愛的感覺', ia:'E', ii:'當我所愛、所景仰的人送我禮物，我就會有被愛的感覺', iia:'C'},
+    {i:'我喜歡和朋友或所愛的人到處走走', ia:'B', ii:'我喜歡和在我心目中有特殊地位的人擊掌或牽手', iia:'E'},
+    {i:'愛的具體象徵（禮物）對我很重要', ia:'C', ii:'受到別人的肯定讓我有被愛的感覺', iia:'A'},
+    {i:'我喜歡和我所喜歡的人促膝長談', ia:'E', ii:'我喜歡聽到別人說我很漂亮，很迷人或很有氣質', iia:'A'},
+    {i:'我喜歡和好友及所愛的人在一起', ia:'B', ii:'我喜歡收到朋友或所愛的人贈送的禮物', iia:'C'},
+    {i:'我喜歡聽到別人接納我的話', ia:'A', ii:'如果有人幫我的忙，我會知道他是愛我的', iia:'D'},
+    {i:'我喜歡和朋友與所愛的人一起做同一件事', ia:'B', ii:'我喜歡聽到別人對我說友善的話', iia:'A'},
+    {i:'別人的表現要比他的言語更能感動我', ia:'D', ii:'被擁抱讓我覺得與對方很親近，也覺得自己很重要', iia:'E'},
+    {i:'我珍惜別人的讚美，儘量避免受到批評', ia:'A', ii:'送我許多小禮物要比送我一份大禮物更能感動我', iia:'C'},
+    {i:'當我和人聊天或一起做事時，我會覺得與他很親近', ia:'B', ii:'朋友或所愛的人若常常與我有身體的接觸，我會覺得與他很親近（如：擊掌、搭肩、牽手）', iia:'E'},
+    {i:'我喜歡聽到別人稱讚我的成就', ia:'A', ii:'當別人勉強自己為我做一件事，我會覺得他很愛我', iia:'D'},
+    {i:'我喜歡朋友或所愛的人走過我身邊時，故意碰我一下的感覺', ia:'E', ii:'我喜歡別人聽我說話，而且表現出興趣十足的樣子', iia:'B'},
+    {i:'當朋友或所愛的人幫助我完成工作，我會覺得被愛', ia:'D', ii:'我很喜歡收到朋友或所愛的人送的禮物', iia:'C'},
+    {i:'我喜歡聽到別人稱讚我的外表', ia:'A', ii:'當別人願意體諒我的感受時，我會有被愛的感覺', iia:'B'},
+    {i:'在我心目中有特殊地位的人抱我或握我的手，我覺得有安全感', ia:'E', ii:'服務的行動讓我覺得被愛', iia:'D'},
+    {i:'我很感激在我心目中有特殊地位的人為我付出那麼多', ia:'D', ii:'我喜歡收到在我心目中有特殊地位的人送我禮物', iia:'C'},
+    {i:'我很喜歡被人呵護備至的感覺（心靈上的重視）', ia:'B', ii:'我很喜歡被人服務的感覺（行動上的幫忙）', iia:'D'},
+    {i:'有人送我生日禮物時，我會覺得被愛及受重視', ia:'C', ii:'有人在我生日那天對我說出特別的話，我會覺得被愛', iia:'A'},
+    {i:'有人送我禮物，我就知道他有想到我的需要', ia:'C', ii:'有人幫我做家事，我會覺得被愛', iia:'D'},
+    {i:'我很感激有人耐心聽我說話而且不插嘴', ia:'B', ii:'我很感激有人記得某個特別日子並且送我禮物', iia:'C'},
+    {i:'我喜歡知道我所愛的人因為關心我，幫我做家事或買麵包等', ia:'D', ii:'我喜歡和在我心目中有特殊地位的人一起去逛街、旅行', iia:'B'},
+    {i:'我喜歡和親近的人牽手、擁抱、搭肩膀', ia:'E', ii:'有人不為了特別理由而送我禮物，我會覺得很開心', iia:'C'},
+    {i:'我喜歡聽到有人向我表示感謝', ia:'A', ii:'與人交談時，我喜歡對方注視我的眼睛', iia:'B'},
+    {i:'朋友或所愛的人所送的禮物，我會特別珍惜', ia:'C', ii:'朋友或所愛的人碰到我的身體，那種感覺真好', iia:'E'},
+    {i:'有人熱心做我所要求的事時，我會覺得被愛', ia:'D', ii:'聽到別人對我表示感激，我會覺得被愛', iia:'A'},
+    {i:'我每天都需要身體的接觸（如：離開或見面時抱一下）', ia:'E', ii:'我每天都需要肯定的言語（如：別人表達感激我的付出和努力）', iia:'A'}
+  ];
+
+  const ATTRS = { A:'肯定的言詞', B:'精心的時刻', C:'接受禮物', D:'服務的行動', E:'身體的接觸' };
+
+  const qsWrap = document.getElementById('questions');
+  const resultsSection = document.getElementById('resultsSection');
+  const topLine = document.getElementById('topLine');
+  const groupGrid = document.getElementById('groupGrid');
+  const status = document.getElementById('status');
+
+  function render(){
+    qsWrap.innerHTML='';
+    Q.forEach((q,idx)=>{
+      const n=idx+1;
+      const div=document.createElement('div'); div.className='q';
+      const title=document.createElement('div'); title.className='title'; title.textContent='第 '+n+' 題';
+      div.appendChild(title);
+      const opts=document.createElement('div'); opts.className='opts';
+      ['i','ii'].forEach(key=>{
+        const l=document.createElement('label'); l.className='opt';
+        const r=document.createElement('input'); r.type='radio'; r.name='q'+n; r.value=key;
+        const s=document.createElement('div'); s.textContent=(key==='i'?'i) ':'ii) ')+q[key];
+        l.appendChild(r); l.appendChild(s); opts.appendChild(l);
+      });
+      div.appendChild(opts); qsWrap.appendChild(div);
+    });
+  }
+
+  function compute(){
+    const score={A:0,B:0,C:0,D:0,E:0};
+    for(let i=0;i<Q.length;i++){
+      const sel=document.querySelector('input[name="q'+(i+1)+'"]:checked');
+      if(!sel){ return null; }
+      const pick=sel.value; const attr=(pick==='i'?Q[i].ia:Q[i].iia);
+      score[attr]+=1;
+    }
+    return score;
+  }
+
+  document.getElementById('scoreBtn').onclick=function(){
+    const score=compute();
+    if(!score){ status.textContent='請完成所有題目'; return; }
+    status.textContent='';
+    resultsSection.style.display='block';
+    const entries=Object.keys(score).map(k=>({key:k,name:ATTRS[k],val:score[k]}));
+    const max=Math.max(...entries.map(e=>e.val));
+    const tops=entries.filter(e=>e.val===max).map(e=>e.name);
+    topLine.innerHTML='你的最高愛之語是：<strong>'+tops.join('、')+'</strong>';
+    groupGrid.innerHTML='';
+    entries.forEach(e=>{
+      const percent=Math.round(e.val/Q.length*100);
+      const card=document.createElement('div'); card.className='card'; card.style.padding='12px';
+      const row=document.createElement('div'); row.className='row';
+      row.innerHTML='<div>'+e.name+'</div><div>'+e.val+' 分</div>';
+      const barwrap=document.createElement('div'); barwrap.className='barwrap';
+      const bar=document.createElement('div'); bar.className='bar'; bar.style.width=percent+'%';
+      barwrap.appendChild(bar);
+      card.appendChild(row); card.appendChild(barwrap);
+      groupGrid.appendChild(card);
+    });
+  };
+
+  document.getElementById('resetBtn').onclick=function(){
+    document.querySelectorAll('input[type=radio]').forEach(r=>r.checked=false);
+    resultsSection.style.display='none'; status.textContent='';
+  };
+
+  render();
+})();</script>
+</body>
+</html>
